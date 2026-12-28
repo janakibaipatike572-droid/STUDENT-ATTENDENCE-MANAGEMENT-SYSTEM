@@ -1,0 +1,123 @@
+import csv
+from datetime import date
+from pathlib import Path
+
+FILE = Path(__file__).with_name("attendance.csv")
+FIELDS = ["Name", "Date", "Status"]
+
+
+def mark_attendance():
+    name = input("Enter student name: ").strip()
+
+    if not name:
+        print("Name cannot be empty.")
+        return
+
+    status = input("Present or Absent (P/A): ").strip().upper()
+
+    if status not in ("P", "A"):
+        print("Invalid status.")
+        return
+
+    today = date.today().isoformat()
+    records = read_records()
+
+    if any(
+        r["Name"].casefold() == name.casefold()
+        and r["Date"] == today
+        for r in records
+    ):
+        print("Attendance already recorded for today.")
+        return
+
+    with FILE.open("a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+
+        if not records:
+            writer.writeheader()
+
+        writer.writerow({
+            "Name": name,
+            "Date": today,
+            "Status": "Present" if status == "P" else "Absent"
+        })
+
+    print("Attendance saved!")
+
+
+def read_records():
+    if not FILE.exists():
+        return []
+
+    with FILE.open("r", newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def view_attendance():
+    records = read_records()
+
+    if not records:
+        print("No attendance records found.")
+        return
+
+    print("\n--- Attendance Records ---")
+
+    for record in records:
+        print(
+            record["Name"],
+            record["Date"],
+            record["Status"],
+            sep=" | "
+        )
+
+
+def attendance_report():
+    records = read_records()
+    summary = {}
+
+    for record in records:
+        name = record["Name"].casefold()
+        if name not in summary:
+            summary[name] = {"present": 0, "total": 0}
+
+        summary[name]["total"] += 1
+
+        if record["Status"] == "Present":
+            summary[name]["present"] += 1
+
+    if not summary:
+        print("No attendance records found.")
+        return
+
+    print("\n--- Attendance Report ---")
+
+    for name, counts in summary.items():
+        percentage = counts["present"] / counts["total"] * 100
+        print(f"{name.title()}: {percentage:.2f}%")
+
+
+def main():
+    while True:
+        print("\n=== Attendance Management System ===")
+        print("1. Mark Attendance")
+        print("2. View Attendance")
+        print("3. Attendance Report")
+        print("4. Exit")
+
+        choice = input("Enter choice: ").strip()
+
+        if choice == "1":
+            mark_attendance()
+        elif choice == "2":
+            view_attendance()
+        elif choice == "3":
+            attendance_report()
+        elif choice == "4":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid choice.")
+
+
+if __name__ == "__main__":
+    main()
